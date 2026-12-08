@@ -1,0 +1,62 @@
+# mr_oom-db_dist
+
+Публичный репозиторий для распространения `oom-db`: CLI, через который Claude Code читает
+StarRocks (БД OOM) по токену Google — только чтение, без паролей на машине.
+Проверенный агент: официальное расширение Claude Code (`anthropic.claude-code`).
+
+## Условия
+
+- Python 3.10+.
+- Установлен `gdrive` ([mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist)) и выполнен
+  `gdrive login`: конфиг oom-db (адрес сервера) приходит с Shared Drive через него.
+- Аккаунт Google в группе доступа к БД (выдаёт администратор oom-db).
+- Сеть команды: RDP-сервер или рабочий VPN. С других адресов StarRocks недоступен.
+
+## Установка
+
+```bash
+python install.py
+```
+
+macOS без клона репозитория:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nbspgit/mr_oom-db_dist/main/install.py -o /tmp/oom-db-install.py
+python3 /tmp/oom-db-install.py
+```
+
+Скрипт (только стандартная библиотека):
+- скачивает последний релиз и проверяет sha256;
+- создаёт venv (`%LOCALAPPDATA%\oom-db\venv` на Windows, `~/.local/share/oom-db/venv` на macOS);
+- добавляет команду `oom-db` в PATH;
+- ставит skill и правила для Claude Code (`oom-db install-assets`);
+- берёт конфиг с Shared Drive (`oom-db config-update`);
+- выполняет `oom-db login` (браузер) и `oom-db auth-check`.
+
+Опции: `--skip-login`, `--skip-config`, `--version X.Y.Z`. Повторный запуск безопасен.
+
+## Обновление
+
+```bash
+oom-db self-update
+```
+
+После установки нового пакета `self-update` обновляет skill и конфиг.
+
+## Проверка
+
+```bash
+oom-db doctor       # локально: версия, конфиг, вход, skill, кэш
+oom-db auth-check   # вход → токен Google → соединение со StarRocks
+```
+
+## Релизы
+
+Каждый релиз содержит `oom_db-<версия>-py3-none-any.whl` и `oom_db-<версия>-py3-none-any.whl.sha256`.
+Релиз без `.sha256` установщик и `self-update` отклоняют.
+
+## Безопасность
+
+Репозиторий содержит только установщик и wheel-файлы. Исходный код — в приватном репозитории
+`mr_oom-db`. Адресов серверов и паролей в релизах нет: адрес приходит с Shared Drive, вместо
+пароля — токен Google, который живёт около часа.
