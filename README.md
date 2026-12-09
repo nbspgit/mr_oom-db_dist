@@ -7,9 +7,10 @@ StarRocks (БД OOM) по токену Google — только чтение, б�
 ## Условия
 
 - Python 3.10+.
-- Установлен `gdrive` ([mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist)) и выполнен
-  `gdrive login`: конфиг oom-db (адрес сервера) приходит с Shared Drive через него.
-- Аккаунт Google в группе доступа к БД (выдаёт администратор oom-db).
+- Установлен `gdrive` ([mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist)) версии 0.7.3 или новее
+  и выполнен `gdrive login`: конфиг oom-db (адрес сервера) приходит с Shared Drive через него, с диска
+  `config`. Старый gdrive обновите: `gdrive self-update`.
+- Аккаунт Google в двух группах доступа (выдаёт администратор oom-db): к БД и к конфигу на диске `config`.
 - Сеть команды: RDP-сервер или рабочий VPN. С других адресов StarRocks недоступен.
 
 ## Установка
