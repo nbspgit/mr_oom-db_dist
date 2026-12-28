@@ -7,9 +7,10 @@ StarRocks (БД OOM) по токену Google — только чтение, б�
 ## Условия
 
 - Python 3.10+.
-- Установлен `gdrive` ([mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist)) версии 0.7.3 или новее
-  и выполнен `gdrive login`: конфиг oom-db (адрес сервера) приходит с Shared Drive через него, с диска
-  `ai` (в gdrive 0.7.3 он называется `config`). Старый gdrive обновите: `gdrive self-update`.
+- `gdrive` ([mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist)) версии 0.7.3 или новее с
+  выполненным `gdrive login` — без него oom-db не работает: конфиг (адрес сервера) приходит с Shared
+  Drive через него, с диска `ai` (в gdrive 0.7.3 он называется `config`). Если gdrive нет, `install.py`
+  поставит его сам. Уже установленный старый gdrive обновите: `gdrive self-update`.
 - Аккаунт Google в двух группах доступа (выдаёт администратор oom-db): к БД и к конфигу на диске `ai`.
 - Сеть команды: RDP-сервер или рабочий VPN. С других адресов StarRocks недоступен.
 
@@ -21,11 +22,11 @@ StarRocks (БД OOM) по токену Google — только чтение, б�
 python install.py
 ```
 
-Windows без клона репозитория (PowerShell, Python из уже установленного gdrive):
+Windows без клона репозитория (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/nbspgit/mr_oom-db_dist/main/install.py -OutFile $env:TEMP\oom-db-install.py
-& "$env:LOCALAPPDATA\gdrive\venv\Scripts\python.exe" $env:TEMP\oom-db-install.py
+python $env:TEMP\oom-db-install.py
 ```
 
 macOS без клона репозитория:
@@ -36,6 +37,7 @@ python3 /tmp/oom-db-install.py
 ```
 
 Скрипт (только стандартная библиотека):
+- если нет `gdrive`, ставит его установщиком из `mr-gdrive-dist` (вход в Google и подключение дисков);
 - скачивает последний релиз и проверяет sha256;
 - создаёт venv (`%LOCALAPPDATA%\oom-db\venv` на Windows, `~/.local/share/oom-db/venv` на macOS);
 - добавляет команду `oom-db` в PATH;

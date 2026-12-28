@@ -7,8 +7,9 @@
 команда `oom-db` в PATH → skill для Claude Code → конфиг с Shared Drive (через gdrive) →
 login → auth-check.
 
-Нужен установленный gdrive с выполненным `gdrive login` (репозиторий mr-gdrive-dist): адрес
-сервера не лежит в публичном релизе, конфиг приходит с Shared Drive через gdrive.
+oom-db не работает без gdrive: адрес сервера не лежит в публичном релизе, конфиг приходит с
+Shared Drive через него. Если gdrive не установлен, установщик сначала запускает установщик
+gdrive из репозитория mr-gdrive-dist (со своим входом в Google).
 Повторный запуск безопасен: обновляет пакет, skill и конфиг.
 
 Не требует git, SSH-ключей и прав администратора. Только стандартная библиотека.
@@ -33,6 +34,7 @@ from pathlib import Path
 DIST_REPO = "nbspgit/mr_oom-db_dist"
 RELEASES_API = f"https://api.github.com/repos/{DIST_REPO}/releases"
 GDRIVE_DIST = "https://github.com/nbspgit/mr-gdrive-dist"
+GDRIVE_INSTALLER = "https://raw.githubusercontent.com/nbspgit/mr-gdrive-dist/main/install.py"
 
 IS_WINDOWS = platform.system() == "Windows"
 
@@ -96,6 +98,30 @@ def find_gdrive() -> Path | None:
     else:
         path = Path.home() / ".local" / "share" / "gdrive" / "venv" / "bin" / "gdrive"
     return path if path.is_file() else None
+
+
+def install_gdrive(skip_login: bool) -> Path:
+    """Поставить gdrive его же установщиком (тем же Python). Без gdrive oom-db не получит конфиг."""
+    print()
+    print("  gdrive не найден, а oom-db без него не работает: сначала ставим gdrive.")
+    with tempfile.TemporaryDirectory() as tmp:
+        script = Path(tmp) / "gdrive-install.py"
+        try:
+            script.write_bytes(_get(GDRIVE_INSTALLER))
+        except Exception as e:
+            fail(f"Не удалось скачать установщик gdrive ({GDRIVE_INSTALLER}): {e}\n"
+                 f"   Установите gdrive вручную ({GDRIVE_DIST}) и запустите установщик снова.")
+        args = [sys.executable, str(script)] + (["--skip-login"] if skip_login else [])
+        rc = subprocess.run(args).returncode
+
+    gdrive = find_gdrive()
+    if gdrive is None:
+        fail(f"gdrive не установился (см. сообщения выше, {GDRIVE_DIST}). Исправьте и запустите установщик снова.")
+    print()
+    if rc:  # пакет на месте, не прошёл вход или диски: config-update дальше покажет, чего не хватает
+        warn(f"gdrive установлен с замечаниями (код {rc}, см. выше); продолжаем установку oom-db")
+    info(f"gdrive: {gdrive}")
+    return gdrive
 
 
 # ---------------------------------------------------------------------------
@@ -334,9 +360,9 @@ def main() -> None:
     if not args.skip_config:
         gdrive = find_gdrive()
         if gdrive is None:
-            fail(f"Не найден gdrive: конфиг oom-db приходит с Shared Drive через него.\n"
-                 f"   Установите gdrive ({GDRIVE_DIST}), выполните gdrive login и запустите установщик снова.")
-        info(f"gdrive: {gdrive}")
+            install_gdrive(args.skip_login)
+        else:
+            info(f"gdrive: {gdrive}")
 
     release = fetch_release(args.version)
     with tempfile.TemporaryDirectory() as tmp:
