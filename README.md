@@ -15,8 +15,17 @@ StarRocks (БД OOM) по токену Google — только чтение, б�
 
 ## Установка
 
+**На RDP (Windows) — пошагово: [INSTALL-windows.md](INSTALL-windows.md).**
+
 ```bash
 python install.py
+```
+
+Windows без клона репозитория (PowerShell, Python из уже установленного gdrive):
+
+```powershell
+irm https://raw.githubusercontent.com/nbspgit/mr_oom-db_dist/main/install.py -OutFile $env:TEMP\oom-db-install.py
+& "$env:LOCALAPPDATA\gdrive\venv\Scripts\python.exe" $env:TEMP\oom-db-install.py
 ```
 
 macOS без клона репозитория:
