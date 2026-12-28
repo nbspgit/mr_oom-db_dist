@@ -100,9 +100,9 @@ oom-db self-update
 | `oom-db` «не распознано как имя командлета» | перезапустите VS Code целиком или откройте новое окно PowerShell (шаг 3) |
 | на шаге 2 `python` «не распознано» или открывается Microsoft Store | вместо `python` напишите `& C:\Python314\python.exe`; такого файла нет — напишите администратору |
 | «gdrive не установился», «Не удалось скачать установщик gdrive» | поставьте gdrive отдельно по инструкции [mr-gdrive-dist](https://github.com/nbspgit/mr-gdrive-dist) и повторите шаг 2 |
-| `no scopes configured` («файл конфига не найден») | в gdrive не выполнен вход или не подключены диски: `gdrive login`, `gdrive drives-update`, `oom-db config-update` |
+| `gdrive has no drives connected` | в gdrive не выполнен вход или не подключены диски: `gdrive login`, `gdrive drives-update`, `oom-db config-update` |
 | «Нет входа в gdrive» | `gdrive login`, затем `oom-db config-update` и `oom-db auth-check` |
-| `gdrive has no drive 'ai'` | `gdrive self-update` (подождать минуту), `gdrive drives-update`, `oom-db config-update` |
+| `gdrive has no drive 'ai'` | `gdrive drives-update`, `oom-db config-update`. Не помогло — `gdrive self-update`, подождать минуту и повторить |
 | «нет доступа к файлу конфига» | вы не на RDP или нет доступа к конфигурации — напишите администратору oom-db |
 | «Вход не выполнен», `not logged in` | `oom-db login`, затем `oom-db auth-check` |
 | `auth-check`: отказ в доступе, код 5 | вы не на RDP или нет доступа к базе — напишите администратору oom-db |
