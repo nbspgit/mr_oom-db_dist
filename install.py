@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -37,6 +38,14 @@ GDRIVE_DIST = "https://github.com/nbspgit/mr-gdrive-dist"
 GDRIVE_INSTALLER = "https://raw.githubusercontent.com/nbspgit/mr-gdrive-dist/main/install.py"
 
 IS_WINDOWS = platform.system() == "Windows"
+IS_LINUX = platform.system() == "Linux"
+
+
+def has_browser() -> bool:
+    """На Linux без графической сессии и $BROWSER открыть браузер нечем (сервер по SSH)."""
+    if not IS_LINUX:
+        return True
+    return any(os.environ.get(v) for v in ("DISPLAY", "WAYLAND_DISPLAY", "BROWSER"))
 
 
 def info(msg: str) -> None:
@@ -199,14 +208,36 @@ def installed_version() -> str | None:
     return (proc.stdout.strip() or None) if proc.returncode == 0 else None
 
 
+def venv_has_pip() -> bool:
+    try:
+        proc = subprocess.run(
+            [str(venv_python()), "-m", "pip", "--version"], capture_output=True, timeout=60
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return proc.returncode == 0
+
+
+def require_ensurepip() -> None:
+    """Debian/Ubuntu выносят ensurepip в отдельный пакет: без него venv получается без pip."""
+    if importlib.util.find_spec("ensurepip") is None:
+        ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+        fail(
+            "В этом Python нет модуля ensurepip, создать venv нечем.\n"
+            f"   Debian/Ubuntu: sudo apt install python{ver}-venv — и запустите установщик снова."
+        )
+
+
 def create_venv_and_install(wheel: Path) -> None:
     vdir = venv_dir()
-    if not venv_python().exists():
-        vdir.parent.mkdir(parents=True, exist_ok=True)
-        venv.EnvBuilder(with_pip=True, clear=False).create(vdir)
-        info(f"Создан venv: {vdir}")
-    else:
+    # вне Windows каталог без pip — след прерванного создания venv: пересоздаём
+    if venv_python().exists() and (IS_WINDOWS or venv_has_pip()):
         info(f"Используется существующий venv: {vdir}")
+    else:
+        require_ensurepip()
+        vdir.parent.mkdir(parents=True, exist_ok=True)
+        venv.EnvBuilder(with_pip=True, clear=not IS_WINDOWS).create(vdir)
+        info(f"Создан venv: {vdir}")
 
     wheel_version = wheel.name.split("-")[1]
     same_version = installed_version() == wheel_version
@@ -282,7 +313,11 @@ def ensure_on_path() -> None:
     link.symlink_to(venv_oom_db())
     info(f"Ссылка: {link} → {venv_oom_db()}")
     if not _on_path(bin_dir):
-        warn(f'{bin_dir} не в PATH. Добавьте в ~/.zshrc:  export PATH="$HOME/.local/bin:$PATH"')
+        shell = Path(os.environ.get("SHELL", "")).name
+        rc = {"zsh": "~/.zshrc", "bash": "~/.bashrc"}.get(shell, "~/.profile")
+        warn(f'{bin_dir} не в PATH. Добавьте в {rc}:  export PATH="$HOME/.local/bin:$PATH"')
+        if IS_LINUX:
+            print("      (на Ubuntu достаточно открыть новый сеанс: каталог подхватится сам)")
 
 
 # ---------------------------------------------------------------------------
@@ -321,9 +356,13 @@ def post_install(skip_login: bool, skip_config: bool) -> int:
         return config_rc
 
     print()
-    print("  Сейчас откроется браузер для входа в Google. Выберите рабочий аккаунт.")
+    if has_browser():
+        print("  Сейчас откроется браузер для входа в Google. Выберите рабочий аккаунт.")
+    else:
+        print("  Браузера здесь нет: будет показана ссылка. Откройте её на своём компьютере,")
+        print("  войдите рабочим аккаунтом и вставьте сюда адрес из адресной строки.")
     if run_oom_db("login") != 0:
-        warn("Вход не выполнен. Повторите: oom-db login (нужен браузер на этой машине)")
+        warn("Вход не выполнен. Повторите: oom-db login")
         return 4
     if config_rc:
         warn("Проверка соединения пропущена: нет конфига. После oom-db config-update выполните oom-db auth-check")
@@ -335,7 +374,11 @@ def post_install(skip_login: bool, skip_config: bool) -> int:
     if rc == 5:
         warn("Отказ в доступе: аккаунт не в группе доступа к БД или IP вне периметра — к администратору oom-db")
     elif rc == 7:
-        warn("Нет соединения со StarRocks: подключитесь из сети команды (RDP или рабочий VPN) и повторите oom-db auth-check")
+        if IS_LINUX:
+            warn("Нет соединения со StarRocks: внешний IP этой машины должен быть в белом списке "
+                 "администратора StarRocks. Потом повторите oom-db auth-check")
+        else:
+            warn("Нет соединения со StarRocks: подключитесь из сети команды (RDP или рабочий VPN) и повторите oom-db auth-check")
     return rc
 
 

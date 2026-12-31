@@ -13,6 +13,7 @@ StarRocks (БД OOM) по токену Google — только чтение, б�
   поставит его сам. Уже установленный старый gdrive обновите: `gdrive self-update`.
 - Аккаунт Google в двух группах доступа (выдаёт администратор oom-db): к БД и к конфигу на диске `ai`.
 - Сеть команды: RDP-сервер или рабочий VPN. С других адресов StarRocks недоступен.
+- Linux-сервер: его внешний IP должен быть и в периметре VPC-SC, и в белом списке StarRocks.
 
 ## Установка
 
@@ -36,10 +37,25 @@ curl -fsSL https://raw.githubusercontent.com/nbspgit/mr_oom-db_dist/main/install
 python3 /tmp/oom-db-install.py
 ```
 
+Linux-сервер (по SSH):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nbspgit/mr_oom-db_dist/main/install.py -o ~/oom-db-install.py
+python3 ~/oom-db-install.py
+```
+
+- Скрипт сначала скачивается в файл: через `curl … | python3` вход не сработает (stdin занят).
+- Debian/Ubuntu: нужен пакет `python3-venv` (`sudo apt install python3-venv`).
+- Вход без браузера (и для gdrive, и для oom-db): откройте показанную ссылку на своём компьютере
+  и войдите. Браузер перейдёт на `http://127.0.0.1:…`, страница не откроется — так и должно быть.
+  Скопируйте адрес из адресной строки целиком, вставьте в терминал сервера и нажмите Enter.
+- Токен входа хранится в `~/oom-db-cache/.secrets` (права 0600): администратор сервера (root)
+  может его прочитать. Каждый входит под своей учёткой ОС.
+
 Скрипт (только стандартная библиотека):
 - если нет `gdrive`, ставит его установщиком из `mr-gdrive-dist` (вход в Google и подключение дисков);
 - скачивает последний релиз и проверяет sha256;
-- создаёт venv (`%LOCALAPPDATA%\oom-db\venv` на Windows, `~/.local/share/oom-db/venv` на macOS);
+- создаёт venv (`%LOCALAPPDATA%\oom-db\venv` на Windows, `~/.local/share/oom-db/venv` на macOS и Linux);
 - добавляет команду `oom-db` в PATH;
 - ставит skill и правила для Claude Code (`oom-db install-assets`);
 - берёт конфиг с Shared Drive (`oom-db config-update`);
